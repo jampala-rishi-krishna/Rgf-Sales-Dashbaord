@@ -10,7 +10,7 @@ const { version } = JSON.parse(
 
 export default defineConfig({
   nitro: {
-    preset: "vercel",
+    preset: "node-server",
   },
   vite: {
     define: { __APP_VERSION__: JSON.stringify(version) },
