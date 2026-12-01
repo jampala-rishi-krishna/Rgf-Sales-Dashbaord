@@ -48,7 +48,10 @@ describe("URL filter round-trip", () => {
   it("drops defaults when serializing", () => {
     expect(
       serializeLeadsSearch({ sort: "becameLead", dir: "desc", view: "all", status: [] }),
-    ).toEqual({});
+    ).toEqual({ view: "all" });
+    expect(parseLeadsSearch(serializeLeadsSearch({ view: "pre-leads" }))).toEqual({
+      view: "pre-leads",
+    });
   });
 
   it("is tolerant of hand-edited or router-encoded URLs", () => {

@@ -2,7 +2,7 @@
 import { CONVERT_CHANNELS, type ConvertChannel } from "@/lib/conversion";
 import type { JoinedLead } from "@/lib/leads-join";
 
-export type LeadsView = "all" | "ready";
+export type LeadsView = "pre-leads" | "all" | "ready";
 export type SortDir = "asc" | "desc";
 
 /** Filter state as it lives in the URL. Defaults are omitted (undefined). */
@@ -84,6 +84,8 @@ export function parseLeadsSearch(s: Record<string, unknown>): LeadsSearch {
   if ((SORT_KEYS as readonly string[]).includes(sort) && sort !== DEFAULT_SORT) out.sort = sort;
   const dir = str(s.dir);
   if ((dir === "asc" || dir === "desc") && dir !== DEFAULT_DIR) out.dir = dir;
+  if (str(s.view) === "pre-leads") out.view = "pre-leads";
+  if (str(s.view) === "all") out.view = "all";
   if (str(s.view) === "ready") out.view = "ready";
   const id = str(s.id).slice(0, 64);
   if (id) out.id = id;
@@ -104,7 +106,7 @@ export function serializeLeadsSearch(s: LeadsSearch): Record<string, string> {
   if (s.dash) out.dash = "1";
   if (s.sort && s.sort !== DEFAULT_SORT) out.sort = s.sort;
   if (s.dir && s.dir !== DEFAULT_DIR) out.dir = s.dir;
-  if (s.view === "ready") out.view = "ready";
+  if (s.view) out.view = s.view;
   if (s.id) out.id = s.id;
   return out;
 }

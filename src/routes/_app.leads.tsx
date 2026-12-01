@@ -7,6 +7,7 @@ import { LeadsKpis } from "@/components/leads/LeadsKpis";
 import { LeadsCards, LeadsTable, useLeadsGridPrefs } from "@/components/leads/LeadsTable";
 import { LeadsToolbar } from "@/components/leads/LeadsToolbar";
 import { LeadDrawer } from "@/components/leads/LeadDrawer";
+import { PreLeadsTable } from "@/components/leads/PreLeadsTable";
 import { ReadyToConvert, useReadyToConvert } from "@/components/leads/ReadyToConvert";
 import { useMe } from "@/hooks/use-me";
 import { useLeads } from "@/hooks/use-conversions";
@@ -106,31 +107,35 @@ function LeadsPage() {
       />
     );
 
-  const view = search.view ?? "all";
+  const view = search.view ?? "pre-leads";
+  const syncedAt = view === "pre-leads" ? pre.data?.fetchedAt : leads.data?.fetchedAt;
   return (
     <div className="flex h-[calc(100dvh-7rem)] min-h-[520px] flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3">
         <div>
           <h1 className="text-2xl font-bold" style={{ color: "var(--rgf-ink,#1B2419)" }}>
-            Leads
+            {view === "pre-leads" ? "Pre-Leads" : "Leads"}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Zoho Leads and the Pre-Leads ready to become one.
-            {leads.data?.fetchedAt && (
-              <span title={formatManila(leads.data.fetchedAt)}>
+            {view === "pre-leads"
+              ? "All records from the Zoho Pre-Leads module."
+              : "Zoho Leads and the Pre-Leads ready to become one."}
+            {syncedAt && (
+              <span title={formatManila(syncedAt)}>
                 {" "}
-                Synced {formatManila(leads.data.fetchedAt, { hour: "numeric", minute: "2-digit" })}.
+                Synced {formatManila(syncedAt, { hour: "numeric", minute: "2-digit" })}.
               </span>
             )}
           </p>
         </div>
         <div
           role="tablist"
-          aria-label="Leads view"
+          aria-label="CRM view"
           className="ml-auto flex rounded-lg bg-muted p-0.5"
         >
           {(
             [
+              ["pre-leads", `All Pre-Leads${pre.data ? ` (${pre.data.leads.length})` : ""}`],
               ["all", `All Leads${leads.data ? ` (${joined.length})` : ""}`],
               ["ready", `Ready to convert${ready.isLoading ? "" : ` (${ready.rows.length})`}`],
             ] as const
@@ -139,9 +144,7 @@ function LeadsPage() {
               key={k}
               role="tab"
               aria-selected={view === k}
-              onClick={() =>
-                setSearch({ view: k === "ready" ? "ready" : undefined, id: undefined })
-              }
+              onClick={() => setSearch({ view: k, id: undefined })}
               className={cn(
                 "rounded-md px-3 py-1 text-xs font-semibold",
                 view === k
@@ -155,11 +158,36 @@ function LeadsPage() {
         </div>
       </div>
 
-      <LeadsKpis kpis={kpis} rates={rates} ratesLoading={ready.isLoading} />
+      {view !== "pre-leads" && (
+        <LeadsKpis kpis={kpis} rates={rates} ratesLoading={ready.isLoading} />
+      )}
 
       {view === "ready" ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <ReadyToConvert feeds={feeds} ready={ready} />
+        </div>
+      ) : view === "pre-leads" ? (
+        <div className="min-h-0 flex-1">
+          {pre.isLoading || me.isLoading ? (
+            <div className="space-y-2" aria-busy>
+              {Array.from({ length: 8 }).map((_, i) => (
+                <Skeleton key={i} className="h-10 w-full" />
+              ))}
+            </div>
+          ) : pre.error || pre.data?.error ? (
+            <EmptyState
+              icon={<AlertTriangle />}
+              title="Couldn't load Pre-Leads"
+              description={pre.data?.error ?? String(pre.error ?? "Unknown error")}
+            />
+          ) : !pre.data?.connected ? (
+            <EmptyState
+              title="Pre-Leads feed not connected"
+              description="Connect the Zoho Pre-Leads module or publish the n8n /dashboard-pre-leads workflow."
+            />
+          ) : (
+            <PreLeadsTable leads={pre.data.leads} />
+          )}
         </div>
       ) : (
         <>
@@ -226,13 +254,15 @@ function LeadsPage() {
         </>
       )}
 
-      <LeadDrawer
-        row={active}
-        feeds={feeds}
-        fields={leads.data?.fields ?? []}
-        preLead={preLead}
-        onOpenChange={(o) => !o && setSearch({ id: undefined })}
-      />
+      {view === "all" && (
+        <LeadDrawer
+          row={active}
+          feeds={feeds}
+          fields={leads.data?.fields ?? []}
+          preLead={preLead}
+          onOpenChange={(o) => !o && setSearch({ id: undefined })}
+        />
+      )}
     </div>
   );
 }
